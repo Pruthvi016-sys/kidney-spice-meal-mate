@@ -29,5 +29,6 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-- Meal analysis rules live in src/lib/kidney-engine.ts as pure client-side code with tests in src/test/kidney-engine.test.ts — keeps the app working offline with no backend.
+- Meal analysis runs through the AI Gateway (src/lib/meal-ai.server.ts, default model) so any ingredient in any Indian language is understood; src/lib/kidney-engine.ts is the offline English fallback, tested in src/test/kidney-engine.test.ts.
+- The chosen language sets speech input, Read Aloud voice and the AI output language together.
 - Voice uses the browser Web Speech API (en-IN) for input and speechSynthesis for Read Aloud — no paid speech service needed.

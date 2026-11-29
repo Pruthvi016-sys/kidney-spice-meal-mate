@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { analyzeMeal } from "../lib/meal.functions";
 import { analyze, SAMPLE_TEXT, type Classified, type Status } from "../lib/kidney-engine";
 
 export const Route = createFileRoute("/")({
@@ -16,7 +18,22 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Result = ReturnType<typeof analyze>;
+type Result = Pick<ReturnType<typeof analyze>, "labs" | "results" | "recipe">;
+
+const LANGS = [
+  { code: "en-IN", label: "English" },
+  { code: "hi-IN", label: "हिन्दी (Hindi)" },
+  { code: "te-IN", label: "తెలుగు (Telugu)" },
+  { code: "ta-IN", label: "தமிழ் (Tamil)" },
+  { code: "kn-IN", label: "ಕನ್ನಡ (Kannada)" },
+  { code: "ml-IN", label: "മലയാളം (Malayalam)" },
+  { code: "mr-IN", label: "मराठी (Marathi)" },
+  { code: "bn-IN", label: "বাংলা (Bengali)" },
+  { code: "gu-IN", label: "ગુજરાતી (Gujarati)" },
+  { code: "pa-IN", label: "ਪੰਜਾਬੀ (Punjabi)" },
+  { code: "or-IN", label: "ଓଡ଼ିଆ (Odia)" },
+  { code: "ur-IN", label: "اردو (Urdu)" },
+];
 
 interface SpeechRec {
   lang: string;
@@ -62,6 +79,10 @@ function Index() {
   const recRef = useRef<SpeechRec | null>(null);
   const baseRef = useRef("");
   const resultsRef = useRef<HTMLDivElement>(null);
+  const [lang, setLang] = useState("en-IN");
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState("");
+  const analyzeFn = useServerFn(analyzeMeal);
 
   useEffect(() => {
     const w = window as unknown as { SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec };
@@ -72,8 +93,20 @@ function Index() {
     };
   }, []);
 
-  function run(input: string) {
-    const r = analyze(input);
+  async function run(input: string) {
+    setLoading(true);
+    setNotice("");
+    const language = LANGS.find((l) => l.code === lang)?.label ?? "English";
+    let r: Result;
+    try {
+      const res = await analyzeFn({ data: { text: input, language } });
+      if (res.ok) r = { labs: res.labs, results: res.results, recipe: res.recipe };
+      else throw new Error("ai failed");
+    } catch {
+      r = analyze(input);
+      setNotice("Smart analysis is unavailable right now, so I used the basic offline list (English only, common ingredients).");
+    }
+    setLoading(false);
     setResult(r);
     setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }
@@ -90,7 +123,7 @@ function Index() {
       return;
     }
     const rec = new Ctor();
-    rec.lang = "en-IN";
+    rec.lang = lang;
     rec.continuous = true;
     rec.interimResults = true;
     baseRef.current = text ? text.trim() + " " : "";
@@ -134,7 +167,9 @@ function Index() {
       rec ? `Today's recipe: ${rec.title}. Steps: ${rec.steps.map((s, i) => `Step ${i + 1}. ${s}`).join(" ")}` : "",
     ].join(" ");
     const u = new SpeechSynthesisUtterance(msg);
-    u.lang = "en-IN";
+    u.lang = lang;
+    const voice = synth.getVoices().find((v) => v.lang.replace("_", "-").startsWith(lang.slice(0, 2)));
+    if (voice) u.voice = voice;
     u.rate = 0.9;
     u.onend = () => setSpeaking(false);
     synth.cancel();
@@ -167,6 +202,24 @@ function Index() {
             Say your CKD stage, your sodium, potassium, phosphorus and protein values, and what vegetables, dals and fruits you have at home.
           </p>
 
+          <div className="mx-auto mt-6 max-w-xs text-left">
+            <label htmlFor="lang" className="text-base font-bold text-foreground">
+              Language / भाषा
+            </label>
+            <select
+              id="lang"
+              value={lang}
+              onChange={(e) => setLang(e.target.value)}
+              className="mt-1 w-full rounded-2xl border-2 border-input bg-card p-3 text-lg text-foreground"
+            >
+              {LANGS.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <button
             onClick={toggleMic}
             aria-pressed={listening}
@@ -181,9 +234,10 @@ function Index() {
           <button
             onClick={() => {
               setText(SAMPLE_TEXT);
-              run(SAMPLE_TEXT);
+              void run(SAMPLE_TEXT);
             }}
-            className="mt-6 rounded-full border-2 border-primary bg-card px-6 py-3 text-base font-bold text-primary transition-colors hover:bg-secondary"
+            disabled={loading}
+            className="mt-6 rounded-full border-2 border-primary disabled:opacity-50 bg-card px-6 py-3 text-base font-bold text-primary transition-colors hover:bg-secondary"
           >
             Try Sample Patient: Stage 4 CKD, High Potassium
           </button>
@@ -198,16 +252,17 @@ function Index() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={5}
-            placeholder="e.g. Stage 3 CKD, potassium 5.4, sodium 140, phosphorus 4.8. I have lauki, moong dal, rice, onion and potato."
+            placeholder="Any language, any vegetable — e.g. Stage 3 CKD, potassium 5.4, sodium 140, phosphorus 4.8. I have lauki, moong dal, rice, onion and potato."
             className="mt-3 w-full rounded-2xl border-2 border-input bg-background p-4 text-lg text-foreground outline-hidden focus:border-primary"
           />
           <button
-            onClick={() => run(text)}
-            disabled={!text.trim()}
+            onClick={() => void run(text)}
+            disabled={!text.trim() || loading}
             className="mt-4 w-full rounded-2xl bg-primary py-4 text-lg font-bold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
           >
-            Analyze My Meal
+            {loading ? "Analyzing…" : "Analyze My Meal"}
           </button>
+          {notice && <p className="mt-3 text-base text-muted-foreground">{notice}</p>}
         </section>
 
         {result && (
@@ -303,7 +358,7 @@ function Index() {
                     {result.recipe.ingredients.map((i) => (
                       <li key={i}>{i}</li>
                     ))}
-                    <li>1 tsp oil, ½ tsp jeera, pinch of hing & turmeric, lemon, coriander, black pepper</li>
+                    {lang === "en-IN" && <li>1 tsp oil, ½ tsp jeera, pinch of hing & turmeric, lemon, coriander, black pepper</li>}
                   </ul>
                   <h4 className="mt-5 font-display text-lg font-bold text-foreground">Method</h4>
                   <ol className="mt-2 space-y-3">
