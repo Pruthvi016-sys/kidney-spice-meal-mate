@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Meal analysis rules live in src/lib/kidney-engine.ts as pure client-side code with tests in src/test/kidney-engine.test.ts — keeps the app working offline with no backend.
+- Voice uses the browser Web Speech API (en-IN) for input and speechSynthesis for Read Aloud — no paid speech service needed.
