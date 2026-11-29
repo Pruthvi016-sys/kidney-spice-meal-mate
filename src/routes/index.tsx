@@ -376,7 +376,7 @@ function Index() {
         )}
 
         <footer className="mt-12 rounded-2xl border-2 border-border bg-muted p-5 text-base text-muted-foreground">
-          <strong className="text-foreground">Medical disclaimer:</strong> Kidney Meal Mate is an educational tool only. Nutrient values are approximate and it does not replace medical advice. Every CKD patient's needs are different — always consult your nephrologist or renal dietitian before changing your diet, fluids or medicines.
+          <strong className="text-foreground">Medical disclaimer:</strong> Kidney Meal Mate is an educational tool only. Nutrient values are approximate and it does not replace medical advice. Every CKD patient's needs are different — always consult your nephrologist or renal dietitian before changing your diet, fluids or medicines.{'\n'}This app is for guidance only.
         </footer>
       </main>
     </div>
