@@ -1,0 +1,17 @@
+.git
+.gitignore
+.lovable
+.oj-cache
+.wrangler
+.dev.vars
+.env
+.env.*
+!.env.example
+node_modules
+.output
+dist
+dist-ssr
+.tanstack
+.nitro
+*.log
+.DS_Store

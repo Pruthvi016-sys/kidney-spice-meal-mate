@@ -1,0 +1,15 @@
+name: kidney-meal-mate
+
+services:
+  app:
+    build:
+      context: .
+      target: production
+    image: kidney-meal-mate:local
+    init: true
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    env_file:
+      - path: .env.local
+        required: false
+    restart: unless-stopped

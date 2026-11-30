@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,8 +28,10 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 - Meal analysis runs through the AI Gateway (src/lib/meal-ai.server.ts, default model) so any ingredient in any Indian language is understood; src/lib/kidney-engine.ts is the offline English fallback, tested in src/test/kidney-engine.test.ts.
 - The chosen language sets speech input, Read Aloud voice and the AI output language together.
 - Voice uses the browser Web Speech API (en-IN) for input and speechSynthesis for Read Aloud — no paid speech service needed.
+- Self-hosting uses Docker Compose with Nitro's Node server output so the same app can run outside Lovable; managed Lovable builds keep their own deployment target.
